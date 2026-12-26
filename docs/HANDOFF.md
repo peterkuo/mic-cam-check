@@ -100,3 +100,11 @@ node tools/preview.mjs
 - **限制**：真實鏡頭與麥克風須在 `https://` 或 `localhost` 才能呼叫 `getUserMedia`；一般區網 HTTP IP 預覽時僅範例訊號與免權限耳機聲道測試可操作。
 - **Beta 階段**：其餘 16 語系工具介面標籤暫以英文回退；轉正版前須補齊全 18 語系工具翻譯並通過 5 角色黑盒假人驗貨（Persona QA）。
 - **下一步**：交由「GH 發布員」單線建立 GitHub 遠端儲存庫、推送 `main`、啟用 Pages 與投遞 `directory-queue`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T13:03:57.881Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/mic-cam-check（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/mic-cam-check/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs mic-cam-check --sync --queue` 投遞至 `webApps` 待合批收錄。

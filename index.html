@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cam & Mic Check">
+  <meta name="description" content="Private, offline-ready pre-meeting camera preview, FPS check, live microphone waveform, 5s loopback playback and stereo L/R speaker test. Zero uploads.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cam & Mic Check">
+  <meta property="og:description" content="Check your camera framing/FPS, live mic waveform & loopback, and stereo L/R speakers locally before every call.">
+  <title>Cam &amp; Mic Check</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle">Cam &amp; Mic Check</strong>
+        <span class="meta-inline" dir="ltr">
+          <small id="version"></small>
+          <span class="byline">by TaiOne</span>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workbench">
+      <!-- Camera Panel -->
+      <section class="card cam-card" aria-labelledby="camHeading">
+        <div class="card-head">
+          <h1 id="camHeading" class="card-title">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+            <span data-i18n="camTitle">Camera</span>
+          </h1>
+          <span id="camBadge" class="badge" data-state="demo">Demo</span>
+        </div>
+
+        <div class="preview-stage" id="camStage">
+          <video id="camVideo" playsinline muted autoplay></video>
+          <canvas id="camCanvas" width="960" height="540" aria-label="Camera preview"></canvas>
+          <div class="grid-overlay" id="camGridOverlay" hidden aria-hidden="true"></div>
+          <div class="stage-pill" id="camStagePill" dir="ltr">1280 × 720 · 30.0 fps</div>
+          <div class="stage-label" id="camStageLabel" data-i18n="demoSignal">Demo Preview</div>
+        </div>
+
+        <p id="camNotice" class="inline-notice" role="status" hidden></p>
+
+        <div class="telemetry-row" dir="ltr">
+          <div class="metric">
+            <span class="metric-label" data-i18n="metricRes">Resolution</span>
+            <strong id="camRes" class="metric-val">1280 × 720</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-i18n="metricFps">FPS</span>
+            <strong id="camFps" class="metric-val">30.0</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-i18n="metricLight">Light</span>
+            <strong id="camLight" class="metric-val">Balanced</strong>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <button id="camToggle" type="button" class="btn btn-primary">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5"/></svg>
+            <span data-i18n="camStart">Start Camera</span>
+          </button>
+          <button id="camMirror" type="button" class="btn btn-chip" aria-pressed="true" data-i18n="mirror">Mirror</button>
+          <button id="camGrid" type="button" class="btn btn-chip" aria-pressed="false" data-i18n="grid">Grid</button>
+          <button id="camSnap" type="button" class="btn btn-subtle" data-i18n="snapshot">Snapshot</button>
+        </div>
+
+        <div class="device-row">
+          <label class="field">
+            <span data-i18n="camDevice">Device</span>
+            <select id="camSelect" aria-label="Camera device"></select>
+          </label>
+          <label class="field field-compact">
+            <span data-i18n="camPreset">Quality</span>
+            <select id="camPreset" aria-label="Camera resolution preset">
+              <option value="auto" data-i18n="presetAuto">Auto</option>
+              <option value="1080" dir="ltr">1080p</option>
+              <option value="720" dir="ltr" selected>720p</option>
+              <option value="480" dir="ltr">480p</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- Microphone Panel -->
+      <section class="card mic-card" aria-labelledby="micHeading">
+          <div class="card-head">
+            <h2 id="micHeading" class="card-title">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>
+              <span data-i18n="micTitle">Microphone</span>
+            </h2>
+            <span id="micBadge" class="badge" data-state="demo">Demo</span>
+          </div>
+
+          <div class="wave-stage">
+            <canvas id="micCanvas" width="760" height="156" aria-label="Microphone waveform"></canvas>
+            <div class="meter-track" aria-hidden="true">
+              <div class="meter-fill" id="micMeterFill"></div>
+              <div class="meter-peak" id="micMeterPeak"></div>
+            </div>
+            <div class="meter-scale" dir="ltr">
+              <span>-60 dB</span>
+              <span>-24 dB</span>
+              <span>-6 dB</span>
+              <span id="micClipTag" class="clip-tag" hidden data-i18n="clipWarning">CLIP</span>
+              <span>0 dB</span>
+            </div>
+          </div>
+
+          <p id="micNotice" class="inline-notice" role="status" hidden></p>
+
+          <div class="telemetry-row" dir="ltr">
+            <div class="metric">
+              <span class="metric-label" data-i18n="metricLevel">Level</span>
+              <strong id="micLevel" class="metric-val">-24.0 dB</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-i18n="metricPeak">Peak</span>
+              <strong id="micPeak" class="metric-val">-12.0 dB</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-i18n="metricRate">Rate</span>
+              <strong id="micRate" class="metric-val">48 kHz</strong>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <button id="micToggle" type="button" class="btn btn-primary">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/></svg>
+              <span data-i18n="micStart">Start Mic</span>
+            </button>
+            <button id="micMonitor" type="button" class="btn btn-chip" aria-pressed="false" data-i18n="monitor">Monitor</button>
+            <button id="recToggle" type="button" class="btn btn-subtle" data-i18n="recStart">Record 5s</button>
+            <button id="recPlay" type="button" class="btn btn-subtle" disabled data-i18n="playClip">Play</button>
+          </div>
+
+          <div id="recBar" class="rec-bar" hidden>
+            <span id="recStatus" class="rec-status" role="status"></span>
+            <button id="recClear" type="button" class="link-btn" data-i18n="clearClip">Remove clip</button>
+          </div>
+          <audio id="recAudio" hidden playsinline></audio>
+
+          <div class="device-row">
+            <label class="field">
+              <span data-i18n="micDevice">Device</span>
+              <select id="micSelect" aria-label="Microphone device"></select>
+            </label>
+          </div>
+
+          <details class="sub-panel">
+            <summary data-i18n="audioFilters">Audio processing</summary>
+            <div class="filter-checks">
+              <label class="check-item"><input id="optEcho" type="checkbox" checked><span data-i18n="optEcho">Echo cancellation</span></label>
+              <label class="check-item"><input id="optNoise" type="checkbox" checked><span data-i18n="optNoise">Noise suppression</span></label>
+              <label class="check-item"><input id="optGain" type="checkbox" checked><span data-i18n="optGain">Auto gain</span></label>
+            </div>
+          </details>
+        </section>
+
+        <!-- Speaker / Stereo Output Panel -->
+        <section class="card spk-card" aria-labelledby="spkHeading">
+          <div class="card-head">
+            <h2 id="spkHeading" class="card-title">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5z"/><path d="M17.5 8.5a5 5 0 0 1 0 7M19.8 6.2a8.5 8.5 0 0 1 0 11.6"/></svg>
+              <span data-i18n="spkTitle">Speakers &amp; Headphones</span>
+            </h2>
+            <span id="spkBadge" class="badge" data-state="ready">Ready</span>
+          </div>
+
+          <div class="channel-grid">
+            <button id="spkLeft" type="button" class="chan-btn" data-channel="left">
+              <span class="chan-ring" id="ringLeft" dir="ltr">L</span>
+              <span data-i18n="chanLeft">Left</span>
+            </button>
+            <button id="spkRight" type="button" class="chan-btn" data-channel="right">
+              <span class="chan-ring" id="ringRight" dir="ltr">R</span>
+              <span data-i18n="chanRight">Right</span>
+            </button>
+            <button id="spkBoth" type="button" class="chan-btn" data-channel="both">
+              <span class="chan-ring" id="ringBoth" dir="ltr">L+R</span>
+              <span data-i18n="chanBoth">Center</span>
+            </button>
+            <button id="spkSweep" type="button" class="chan-btn" data-channel="sweep">
+              <span class="chan-ring" id="ringSweep" aria-hidden="true">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M3 12h3l2-5 4 10 3-8 2 3h4"/></svg>
+              </span>
+              <span data-i18n="chanSweep">Chime</span>
+            </button>
+          </div>
+
+          <div class="vol-row">
+            <label for="spkVolume" data-i18n="volume">Volume</label>
+            <input id="spkVolume" type="range" min="10" max="100" step="5" value="50">
+            <output id="spkVolVal" dir="ltr">50%</output>
+          </div>
+        <p id="spkHint" class="micro-note" data-i18n="spkHint">No permission needed. Use headphones to verify left and right separation.</p>
+      </section>
+
+      <!-- Pre-call Readiness Strip -->
+      <section class="card readiness-card" aria-label="Pre-call readiness">
+      <div class="readiness-row">
+        <div class="check-pills">
+          <button id="statusCam" type="button" class="pill" data-status="pending">
+            <span class="dot" aria-hidden="true"></span>
+            <span data-i18n="camTitle">Camera</span>
+            <small class="pill-state" id="statusCamText"></small>
+          </button>
+          <button id="statusMic" type="button" class="pill" data-status="pending">
+            <span class="dot" aria-hidden="true"></span>
+            <span data-i18n="micTitle">Microphone</span>
+            <small class="pill-state" id="statusMicText"></small>
+          </button>
+          <button id="statusSpk" type="button" class="pill" data-status="pending">
+            <span class="dot" aria-hidden="true"></span>
+            <span data-i18n="spkShort">Audio</span>
+            <small class="pill-state" id="statusSpkText"></small>
+          </button>
+        </div>
+
+        <div class="readiness-actions">
+          <button id="demoToggle" type="button" class="btn btn-subtle" aria-pressed="true" data-i18n="demoMode">Demo Signal</button>
+          <button id="exportReport" type="button" class="btn btn-subtle" data-i18n="exportJson">Save JSON</button>
+          <button id="resetAll" type="button" class="btn btn-subtle" data-i18n="resetBtn">Reset</button>
+        </div>
+      </div>
+
+      <details class="sub-panel log-panel">
+        <summary data-i18n="backupTitle">Saved checks &amp; JSON backup</summary>
+        <p class="micro-note" data-i18n="backupHint">Only numeric check summaries stay in this browser. No video, audio or snapshots are stored or uploaded.</p>
+        <div class="backup-actions">
+          <button id="importReportBtn" type="button" class="btn btn-subtle" data-i18n="importJson">Restore JSON</button>
+          <input id="importReport" type="file" accept="application/json,.json" hidden>
+          <button id="clearLogs" type="button" class="link-btn" data-i18n="clearLogs">Clear history</button>
+        </div>
+        <ul id="checkHistory" class="history-list"></ul>
+      </details>
+      </section>
+    </div>
+
+    <p class="privacy-strip" data-i18n="privacyFooter">100% local in your browser. Zero uploads, zero ads, no account required.</p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareBtn" type="button" class="btn btn-primary" data-i18n="shareLink">Share this tool</button>
+    </div>
+
+    <div class="help-section">
+      <h3 data-i18n="helpQuickTitle">Before you join a call</h3>
+      <p data-i18n="helpQuickBody"></p>
+      <p id="betaNote" class="micro-note" data-i18n="betaNotice"></p>
+    </div>
+
+    <div class="help-section">
+      <h3 data-i18n="helpPrivacyTitle">Local-only privacy</h3>
+      <p data-i18n="helpPrivacyBody"></p>
+      <h3 data-i18n="helpTroubleshootTitle">Camera or mic blocked?</h3>
+      <p data-i18n="helpTroubleshootBody"></p>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="mic-cam-check.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mic-cam-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>

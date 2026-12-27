@@ -1,0 +1,3446 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cam & Mic Check">
+  <meta name="description" content="Private, offline-ready pre-meeting camera preview, FPS check, live microphone waveform, 5s loopback playback and stereo L/R speaker test. Zero uploads.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cam & Mic Check">
+  <meta property="og:description" content="Check your camera framing/FPS, live mic waveform & loopback, and stereo L/R speakers locally before every call.">
+  <title>Cam &amp; Mic Check</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f6f5f0;
+  --surface: #ffffff;
+  --well: #efeee8;
+  --well-deep: #e6e4db;
+  --line: #dfddd3;
+  --line-strong: #c8c5b8;
+  --ink: #1e2421;
+  --muted: #55605a;
+  --accent: #1f5f52;
+  --accent-hover: #17493f;
+  --accent-soft: #e6f0ed;
+  --ok: #1b6d46;
+  --ok-soft: #e5f3ec;
+  --warn: #8f5610;
+  --warn-soft: #fbf2e3;
+  --err: #a42c23;
+  --err-soft: #faeae8;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.48 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(28px, 4.5svh, 52px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: center;
+  overflow-x: hidden;
+}
+
+.shell {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: clamp(1.08rem, 2.3vw, 1.32rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.meta-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.byline {
+  color: var(--muted);
+  user-select: text;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  .brand {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 12px;
+  }
+}
+
+/* Controls */
+button,
+select,
+input[type="range"],
+#offline {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+button,
+select,
+#offline {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+select {
+  background: var(--surface);
+  border-color: var(--line);
+  padding: 6px 10px;
+  font-size: 0.92rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#language {
+  min-width: 104px;
+  max-width: 148px;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.icon-btn:hover { background: var(--well); }
+
+button:active { filter: brightness(0.94); }
+button:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ic {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Grid layout */
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (min-width: 920px) {
+  .workbench {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "cam mic"
+      "cam spk"
+      "ready spk";
+    align-items: start;
+  }
+  .cam-card { grid-area: cam; }
+  .mic-card { grid-area: mic; }
+  .spk-card { grid-area: spk; }
+  .readiness-card { grid-area: ready; }
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.badge {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--well);
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.badge[data-state="live"] { background: var(--ok-soft); color: var(--ok); }
+.badge[data-state="demo"] { background: var(--accent-soft); color: var(--accent); }
+.badge[data-state="warn"] { background: var(--warn-soft); color: var(--warn); }
+.badge[data-state="err"] { background: var(--err-soft); color: var(--err); }
+.badge[data-state="ready"] { background: var(--well); color: var(--ink); }
+
+/* Camera stage */
+.preview-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #17211e;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+}
+
+#camVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#camCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.36) 33.333%, transparent calc(33.333% + 0.5px)),
+    linear-gradient(to right, transparent calc(66.666% - 0.5px), rgba(255, 255, 255, 0.36) 66.666%, transparent calc(66.666% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.48) 33.333%, transparent calc(33.333% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(66.666% - 0.5px), rgba(255, 255, 255, 0.36) 66.666%, transparent calc(66.666% + 0.5px));
+}
+
+.grid-overlay[hidden] { display: none; }
+
+.stage-pill,
+.stage-label {
+  position: absolute;
+  top: 10px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(18, 26, 23, 0.72);
+  color: #f6f5f0;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.stage-pill { inset-inline-end: 10px; }
+.stage-label { inset-inline-start: 10px; letter-spacing: 0.01em; }
+
+/* Waveform stage */
+.wave-stage {
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#micCanvas {
+  display: block;
+  width: 100%;
+  height: 78px;
+  border-radius: 6px;
+  background: #f9f8f4;
+  border: 1px solid var(--line);
+}
+
+.meter-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--well-deep);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent) 0%, #2d8a64 72%, #c9861d 88%, var(--err) 100%);
+  transition: width 60ms linear;
+}
+
+.meter-peak {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  left: 0%;
+  background: var(--ink);
+  opacity: 0.8;
+}
+
+.meter-scale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.clip-tag {
+  color: var(--err);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.clip-tag[hidden] { display: none; }
+
+/* Telemetry */
+.telemetry-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.metric {
+  background: var(--well);
+  border-radius: 9px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+
+.metric-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metric-val {
+  display: block;
+  font-size: 0.94rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Buttons */
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 13px;
+  font-size: 0.9rem;
+  font-weight: 550;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary[data-active="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.btn-subtle {
+  background: var(--well);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.btn-subtle:hover { background: var(--well-deep); }
+
+.btn-chip {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.btn-chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 650;
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 8px;
+  min-height: 44px;
+  font-size: 0.85rem;
+}
+
+/* Device selectors */
+.device-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.field {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.field-compact {
+  flex: 0 0 112px;
+}
+
+.inline-notice {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.inline-notice[data-tone="err"] {
+  background: var(--err-soft);
+  color: var(--err);
+}
+
+.inline-notice[data-tone="info"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.inline-notice[hidden] { display: none; }
+
+.rec-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-bar[hidden] { display: none; }
+
+/* Sub panels */
+.sub-panel {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+
+.sub-panel summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.sub-panel summary::-webkit-details-marker { display: none; }
+
+.sub-panel summary::before {
+  content: "▸";
+  display: inline-block;
+  margin-inline-end: 6px;
+  transition: transform 0.15s ease;
+}
+
+.sub-panel[open] summary::before { transform: rotate(90deg); }
+
+.filter-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 4px 0 2px;
+}
+
+.check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.check-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+/* Speaker test */
+.channel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.chan-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  min-height: 76px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.chan-btn:hover { background: var(--well-deep); }
+
+.chan-btn[data-playing="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chan-ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1.8px solid currentColor;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.chan-btn[data-playing="true"] .chan-ring {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.vol-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.vol-row input[type="range"] {
+  flex: 1;
+  min-width: 80px;
+  min-height: 36px;
+  accent-color: var(--accent);
+}
+
+.vol-row output {
+  width: 3.1rem;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.micro-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+/* Readiness strip */
+.readiness-card {
+  gap: 8px;
+}
+
+.readiness-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.check-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  min-height: 44px;
+  border-radius: 999px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+
+.pill .dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.pill[data-status="ok"] { background: var(--ok-soft); border-color: #b7dec9; color: var(--ok); }
+.pill[data-status="ok"] .dot { background: var(--ok); }
+.pill[data-status="issue"] { background: var(--err-soft); border-color: #e8bbb6; color: var(--err); }
+.pill[data-status="issue"] .dot { background: var(--err); }
+
+.pill-state {
+  font-size: 0.76rem;
+  opacity: 0.82;
+}
+
+.readiness-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.history-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--well);
+  color: var(--ink);
+}
+
+.history-list li.empty-item {
+  color: var(--muted);
+  background: transparent;
+  padding-inline: 0;
+}
+
+.privacy-strip {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Help dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop { background: rgba(24, 30, 27, 0.34); }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+
+.share-top { margin-bottom: 14px; }
+.share-top .btn { width: 100%; }
+
+.help-section {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.help-section h3,
+dialog h3 {
+  margin: 12px 0 4px;
+  font-size: 0.94rem;
+}
+
+.help-section p,
+dialog p {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  line-height: 1.52;
+}
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 12px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--well);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#offline small {
+  margin-inline-start: 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; font-size: 0.9rem; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--muted); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--well);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 1rem;
+  font-size: 0.88rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.88rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#toast:popover-open,
+#toast.show { opacity: 1; }
+
+@media (max-width: 440px) {
+  .card { padding: 12px; }
+  .channel-grid { gap: 6px; }
+  .chan-btn { min-height: 70px; font-size: 0.78rem; padding: 8px 4px; }
+  .chan-ring { width: 30px; height: 30px; font-size: 0.72rem; }
+  .metric { padding: 7px 8px; }
+  .metric-val { font-size: 0.86rem; }
+  .readiness-actions { width: 100%; }
+  .readiness-actions .btn { flex: 1 1 auto; }
+  .control-row .btn-primary { flex: 1 1 100%; }
+  .control-row .btn-chip,
+  .control-row .btn-subtle { flex: 1 1 calc(33% - 6px); padding-inline: 8px; font-size: 0.84rem; }
+  .field-compact { flex: 1 1 100px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong id="appTitle">Cam &amp; Mic Check</strong>
+        <span class="meta-inline" dir="ltr">
+          <small id="version"></small>
+          <span class="byline">by TaiOne</span>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="workbench">
+      <!-- Camera Panel -->
+      <section class="card cam-card" aria-labelledby="camHeading">
+        <div class="card-head">
+          <h1 id="camHeading" class="card-title">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2.2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+            <span data-i18n="camTitle">Camera</span>
+          </h1>
+          <span id="camBadge" class="badge" data-state="demo">Demo</span>
+        </div>
+
+        <div class="preview-stage" id="camStage">
+          <video id="camVideo" playsinline muted autoplay></video>
+          <canvas id="camCanvas" width="960" height="540" aria-label="Camera preview"></canvas>
+          <div class="grid-overlay" id="camGridOverlay" hidden aria-hidden="true"></div>
+          <div class="stage-pill" id="camStagePill" dir="ltr">1280 × 720 · 30.0 fps</div>
+          <div class="stage-label" id="camStageLabel" data-i18n="demoSignal">Demo Preview</div>
+        </div>
+
+        <p id="camNotice" class="inline-notice" role="status" hidden></p>
+
+        <div class="telemetry-row" dir="ltr">
+          <div class="metric">
+            <span class="metric-label" data-i18n="metricRes">Resolution</span>
+            <strong id="camRes" class="metric-val">1280 × 720</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-i18n="metricFps">FPS</span>
+            <strong id="camFps" class="metric-val">30.0</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label" data-i18n="metricLight">Light</span>
+            <strong id="camLight" class="metric-val">Balanced</strong>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <button id="camToggle" type="button" class="btn btn-primary">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.5"/></svg>
+            <span data-i18n="camStart">Start Camera</span>
+          </button>
+          <button id="camMirror" type="button" class="btn btn-chip" aria-pressed="true" data-i18n="mirror">Mirror</button>
+          <button id="camGrid" type="button" class="btn btn-chip" aria-pressed="false" data-i18n="grid">Grid</button>
+          <button id="camSnap" type="button" class="btn btn-subtle" data-i18n="snapshot">Snapshot</button>
+        </div>
+
+        <div class="device-row">
+          <label class="field">
+            <span data-i18n="camDevice">Device</span>
+            <select id="camSelect" aria-label="Camera device"></select>
+          </label>
+          <label class="field field-compact">
+            <span data-i18n="camPreset">Quality</span>
+            <select id="camPreset" aria-label="Camera resolution preset">
+              <option value="auto" data-i18n="presetAuto">Auto</option>
+              <option value="1080" dir="ltr">1080p</option>
+              <option value="720" dir="ltr" selected>720p</option>
+              <option value="480" dir="ltr">480p</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- Microphone Panel -->
+      <section class="card mic-card" aria-labelledby="micHeading">
+          <div class="card-head">
+            <h2 id="micHeading" class="card-title">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>
+              <span data-i18n="micTitle">Microphone</span>
+            </h2>
+            <span id="micBadge" class="badge" data-state="demo">Demo</span>
+          </div>
+
+          <div class="wave-stage">
+            <canvas id="micCanvas" width="760" height="156" aria-label="Microphone waveform"></canvas>
+            <div class="meter-track" aria-hidden="true">
+              <div class="meter-fill" id="micMeterFill"></div>
+              <div class="meter-peak" id="micMeterPeak"></div>
+            </div>
+            <div class="meter-scale" dir="ltr">
+              <span>-60 dB</span>
+              <span>-24 dB</span>
+              <span>-6 dB</span>
+              <span id="micClipTag" class="clip-tag" hidden data-i18n="clipWarning">CLIP</span>
+              <span>0 dB</span>
+            </div>
+          </div>
+
+          <p id="micNotice" class="inline-notice" role="status" hidden></p>
+
+          <div class="telemetry-row" dir="ltr">
+            <div class="metric">
+              <span class="metric-label" data-i18n="metricLevel">Level</span>
+              <strong id="micLevel" class="metric-val">-24.0 dB</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-i18n="metricPeak">Peak</span>
+              <strong id="micPeak" class="metric-val">-12.0 dB</strong>
+            </div>
+            <div class="metric">
+              <span class="metric-label" data-i18n="metricRate">Rate</span>
+              <strong id="micRate" class="metric-val">48 kHz</strong>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <button id="micToggle" type="button" class="btn btn-primary">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/></svg>
+              <span data-i18n="micStart">Start Mic</span>
+            </button>
+            <button id="micMonitor" type="button" class="btn btn-chip" aria-pressed="false" data-i18n="monitor">Monitor</button>
+            <button id="recToggle" type="button" class="btn btn-subtle" data-i18n="recStart">Record 5s</button>
+            <button id="recPlay" type="button" class="btn btn-subtle" disabled data-i18n="playClip">Play</button>
+          </div>
+
+          <div id="recBar" class="rec-bar" hidden>
+            <span id="recStatus" class="rec-status" role="status"></span>
+            <button id="recClear" type="button" class="link-btn" data-i18n="clearClip">Remove clip</button>
+          </div>
+          <audio id="recAudio" hidden playsinline></audio>
+
+          <div class="device-row">
+            <label class="field">
+              <span data-i18n="micDevice">Device</span>
+              <select id="micSelect" aria-label="Microphone device"></select>
+            </label>
+          </div>
+
+          <details class="sub-panel">
+            <summary data-i18n="audioFilters">Audio processing</summary>
+            <div class="filter-checks">
+              <label class="check-item"><input id="optEcho" type="checkbox" checked><span data-i18n="optEcho">Echo cancellation</span></label>
+              <label class="check-item"><input id="optNoise" type="checkbox" checked><span data-i18n="optNoise">Noise suppression</span></label>
+              <label class="check-item"><input id="optGain" type="checkbox" checked><span data-i18n="optGain">Auto gain</span></label>
+            </div>
+          </details>
+        </section>
+
+        <!-- Speaker / Stereo Output Panel -->
+        <section class="card spk-card" aria-labelledby="spkHeading">
+          <div class="card-head">
+            <h2 id="spkHeading" class="card-title">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5z"/><path d="M17.5 8.5a5 5 0 0 1 0 7M19.8 6.2a8.5 8.5 0 0 1 0 11.6"/></svg>
+              <span data-i18n="spkTitle">Speakers &amp; Headphones</span>
+            </h2>
+            <span id="spkBadge" class="badge" data-state="ready">Ready</span>
+          </div>
+
+          <div class="channel-grid">
+            <button id="spkLeft" type="button" class="chan-btn" data-channel="left">
+              <span class="chan-ring" id="ringLeft" dir="ltr">L</span>
+              <span data-i18n="chanLeft">Left</span>
+            </button>
+            <button id="spkRight" type="button" class="chan-btn" data-channel="right">
+              <span class="chan-ring" id="ringRight" dir="ltr">R</span>
+              <span data-i18n="chanRight">Right</span>
+            </button>
+            <button id="spkBoth" type="button" class="chan-btn" data-channel="both">
+              <span class="chan-ring" id="ringBoth" dir="ltr">L+R</span>
+              <span data-i18n="chanBoth">Center</span>
+            </button>
+            <button id="spkSweep" type="button" class="chan-btn" data-channel="sweep">
+              <span class="chan-ring" id="ringSweep" aria-hidden="true">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M3 12h3l2-5 4 10 3-8 2 3h4"/></svg>
+              </span>
+              <span data-i18n="chanSweep">Chime</span>
+            </button>
+          </div>
+
+          <div class="vol-row">
+            <label for="spkVolume" data-i18n="volume">Volume</label>
+            <input id="spkVolume" type="range" min="10" max="100" step="5" value="50">
+            <output id="spkVolVal" dir="ltr">50%</output>
+          </div>
+        <p id="spkHint" class="micro-note" data-i18n="spkHint">No permission needed. Use headphones to verify left and right separation.</p>
+      </section>
+
+      <!-- Pre-call Readiness Strip -->
+      <section class="card readiness-card" aria-label="Pre-call readiness">
+      <div class="readiness-row">
+        <div class="check-pills">
+          <button id="statusCam" type="button" class="pill" data-status="pending">
+            <span class="dot" aria-hidden="true"></span>
+            <span data-i18n="camTitle">Camera</span>
+            <small class="pill-state" id="statusCamText"></small>
+          </button>
+          <button id="statusMic" type="button" class="pill" data-status="pending">
+            <span class="dot" aria-hidden="true"></span>
+            <span data-i18n="micTitle">Microphone</span>
+            <small class="pill-state" id="statusMicText"></small>
+          </button>
+          <button id="statusSpk" type="button" class="pill" data-status="pending">
+            <span class="dot" aria-hidden="true"></span>
+            <span data-i18n="spkShort">Audio</span>
+            <small class="pill-state" id="statusSpkText"></small>
+          </button>
+        </div>
+
+        <div class="readiness-actions">
+          <button id="demoToggle" type="button" class="btn btn-subtle" aria-pressed="true" data-i18n="demoMode">Demo Signal</button>
+          <button id="exportReport" type="button" class="btn btn-subtle" data-i18n="exportJson">Save JSON</button>
+          <button id="resetAll" type="button" class="btn btn-subtle" data-i18n="resetBtn">Reset</button>
+        </div>
+      </div>
+
+      <details class="sub-panel log-panel">
+        <summary data-i18n="backupTitle">Saved checks &amp; JSON backup</summary>
+        <p class="micro-note" data-i18n="backupHint">Only numeric check summaries stay in this browser. No video, audio or snapshots are stored or uploaded.</p>
+        <div class="backup-actions">
+          <button id="importReportBtn" type="button" class="btn btn-subtle" data-i18n="importJson">Restore JSON</button>
+          <input id="importReport" type="file" accept="application/json,.json" hidden>
+          <button id="clearLogs" type="button" class="link-btn" data-i18n="clearLogs">Clear history</button>
+        </div>
+        <ul id="checkHistory" class="history-list"></ul>
+      </details>
+      </section>
+    </div>
+
+    <p class="privacy-strip" data-i18n="privacyFooter">100% local in your browser. Zero uploads, zero ads, no account required.</p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-top">
+      <button id="shareBtn" type="button" class="btn btn-primary" data-i18n="shareLink">Share this tool</button>
+    </div>
+
+    <div class="help-section">
+      <h3 data-i18n="helpQuickTitle">Before you join a call</h3>
+      <p data-i18n="helpQuickBody"></p>
+      <p id="betaNote" class="micro-note" data-i18n="betaNotice"></p>
+    </div>
+
+    <div class="help-section">
+      <h3 data-i18n="helpPrivacyTitle">Local-only privacy</h3>
+      <p data-i18n="helpPrivacyBody"></p>
+      <h3 data-i18n="helpTroubleshootTitle">Camera or mic blocked?</h3>
+      <p data-i18n="helpTroubleshootBody"></p>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mic-cam-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+// Beta v001 bilingual tool strings: complete English & Traditional Chinese (Taiwan).
+// Other locales fall back cleanly to English until Beta graduation.
+const appText = {
+  "en": {
+    "appTitle": "Cam & Mic Check",
+    "camTitle": "Camera",
+    "micTitle": "Microphone",
+    "spkTitle": "Speakers & Headphones",
+    "spkShort": "Audio",
+    "badgeDemo": "Demo",
+    "badgeLive": "Live",
+    "badgeOff": "Off",
+    "badgeReady": "Ready",
+    "badgeBlocked": "Blocked",
+    "badgePlaying": "Playing",
+    "demoSignal": "Demo Preview",
+    "liveSignal": "Live Camera",
+    "camOffLabel": "Camera stopped",
+    "metricRes": "Resolution",
+    "metricFps": "FPS",
+    "metricLight": "Light",
+    "metricLevel": "Level",
+    "metricPeak": "Peak",
+    "metricRate": "Rate",
+    "lightBalanced": "Balanced",
+    "lightDim": "Dim",
+    "lightDark": "Dark",
+    "lightBright": "Bright",
+    "lightNa": "—",
+    "camStart": "Start Camera",
+    "camStop": "Stop Camera",
+    "micStart": "Start Mic",
+    "micStop": "Stop Mic",
+    "mirror": "Mirror",
+    "grid": "Grid",
+    "snapshot": "Snapshot",
+    "camDevice": "Device",
+    "micDevice": "Device",
+    "camPreset": "Quality",
+    "presetAuto": "Auto",
+    "defaultDevice": "Default device",
+    "noCamDevice": "No camera detected",
+    "noMicDevice": "No microphone detected",
+    "clipWarning": "CLIP",
+    "monitor": "Monitor",
+    "recStart": "Record 5s",
+    "recStop": "Stop Rec",
+    "playClip": "Play",
+    "stopClip": "Stop",
+    "clearClip": "Remove clip",
+    "recRecording": "Recording… {s}s left",
+    "recReady": "Clip ready ({s}s) — local memory only",
+    "recDemoReady": "Sample clip ready ({s}s)",
+    "recFailed": "Recording could not start. Check audio permission and try again.",
+    "audioFilters": "Audio processing",
+    "optEcho": "Echo cancellation",
+    "optNoise": "Noise suppression",
+    "optGain": "Auto gain",
+    "chanLeft": "Left",
+    "chanRight": "Right",
+    "chanBoth": "Center",
+    "chanSweep": "Chime",
+    "volume": "Volume",
+    "spkHint": "No permission needed. Use headphones to verify left and right separation.",
+    "spkPlaying": "Playing {ch}…",
+    "spkError": "Audio output is blocked. Tap a button again to unlock sound.",
+    "demoMode": "Demo Signal",
+    "exportJson": "Save JSON",
+    "importJson": "Restore JSON",
+    "resetBtn": "Reset",
+    "backupTitle": "Saved checks & JSON backup",
+    "backupHint": "Only numeric check summaries stay in this browser. No video, audio or snapshots are stored or uploaded.",
+    "clearLogs": "Clear history",
+    "noLogs": "No saved checks yet. Click Save JSON to record a snapshot summary.",
+    "statePending": "Check",
+    "stateOk": "OK",
+    "stateIssue": "Issue",
+    "privacyFooter": "100% local in your browser. Zero uploads, zero ads, no account required.",
+    "monitorWarn": "Live monitor is ON — use headphones to prevent echo howl.",
+    "monitorDemoHint": "Start your real mic to hear live monitoring. Demo mode avoids fake playback loops.",
+    "errNoMediaApi": "Camera and microphone need HTTPS or localhost in this browser. Demo signal remains interactive.",
+    "errCamDenied": "Camera permission was denied. Allow access in your browser bar and tap Start Camera again.",
+    "errCamNotFound": "No camera was found on this device. Demo signal stays available.",
+    "errCamBusy": "Camera is already in use by another app. Close it and try again.",
+    "errCamGeneric": "Unable to start camera right now. Try switching device or quality.",
+    "errMicDenied": "Microphone permission was denied. Allow access in your browser bar and tap Start Mic again.",
+    "errMicNotFound": "No microphone was found on this device. Demo signal stays available.",
+    "errMicBusy": "Microphone is busy in another app. Close it and try again.",
+    "errMicGeneric": "Unable to start microphone right now. Check your input device.",
+    "toastSnapshot": "Snapshot saved locally.",
+    "toastReportSaved": "JSON diagnostic report saved.",
+    "toastReportRestored": "Restored {n} check record(s).",
+    "toastReportInvalid": "Invalid JSON backup file.",
+    "toastReset": "Checks reset and devices released.",
+    "toastCopied": "Link copied.",
+    "toastLogsCleared": "Check history cleared.",
+    "shareLink": "Share this tool",
+    "shareText": "Check your camera, microphone waveform, and stereo headphones privately in your browser.",
+    "helpQuickTitle": "Before you join a call",
+    "helpQuickBody": "Demo Preview and sample waveforms let you explore immediately without permissions. Tap Start Camera and Start Mic for live hardware checks, or play Left / Right / Chime tones anytime to test headphones.",
+    "betaNotice": "Beta v001 includes full English and Traditional Chinese UI; other languages currently fall back to English for tool labels.",
+    "helpPrivacyTitle": "Local-only privacy",
+    "helpPrivacyBody": "Video frames, microphone audio, 5-second test clips and snapshots are processed strictly inside your browser memory and never uploaded. Saved JSON backups contain numeric summaries only.",
+    "helpTroubleshootTitle": "Camera or mic blocked?",
+    "helpTroubleshootBody": "Make sure the address starts with https:// (or localhost). On iPhone/iPad Safari or desktop Chrome, click the camera/lock icon in the address bar to allow Camera and Microphone, then reload or tap Start again."
+  },
+  "zh-TW": {
+    "appTitle": "鏡頭麥克風快測",
+    "camTitle": "攝影機鏡頭",
+    "micTitle": "麥克風收音",
+    "spkTitle": "喇叭與耳機聲道",
+    "spkShort": "音訊",
+    "badgeDemo": "範例",
+    "badgeLive": "即時",
+    "badgeOff": "停止",
+    "badgeReady": "就緒",
+    "badgeBlocked": "受限",
+    "badgePlaying": "播放中",
+    "demoSignal": "範例測試畫面",
+    "liveSignal": "即時鏡頭",
+    "camOffLabel": "鏡頭已停止",
+    "metricRes": "解析度",
+    "metricFps": "幀率 FPS",
+    "metricLight": "光線",
+    "metricLevel": "音量",
+    "metricPeak": "峰值",
+    "metricRate": "取樣率",
+    "lightBalanced": "適中",
+    "lightDim": "偏暗",
+    "lightDark": "過暗",
+    "lightBright": "偏亮",
+    "lightNa": "—",
+    "camStart": "開啟鏡頭",
+    "camStop": "停止鏡頭",
+    "micStart": "開啟麥克風",
+    "micStop": "停止麥克風",
+    "mirror": "鏡像",
+    "grid": "格線",
+    "snapshot": "擷取截圖",
+    "camDevice": "鏡頭裝置",
+    "micDevice": "麥克風裝置",
+    "camPreset": "畫質",
+    "presetAuto": "自動",
+    "defaultDevice": "預設裝置",
+    "noCamDevice": "未偵測到鏡頭",
+    "noMicDevice": "未偵測到麥克風",
+    "clipWarning": "爆音",
+    "monitor": "即時監聽",
+    "recStart": "錄 5 秒回放",
+    "recStop": "停止錄音",
+    "playClip": "播放",
+    "stopClip": "停止",
+    "clearClip": "清除錄音",
+    "recRecording": "錄音中… 剩餘 {s} 秒",
+    "recReady": "錄音完成（{s} 秒）· 僅暫存於本機記憶體",
+    "recDemoReady": "範例音檔已就緒（{s} 秒）",
+    "recFailed": "無法開始錄音，請確認麥克風權限後重試。",
+    "audioFilters": "音訊處理選項",
+    "optEcho": "回音消除",
+    "optNoise": "雜音抑制",
+    "optGain": "自動增益",
+    "chanLeft": "左聲道",
+    "chanRight": "右聲道",
+    "chanBoth": "雙聲道",
+    "chanSweep": "音階掃描",
+    "volume": "音量",
+    "spkHint": "免權限即可播放。建議戴上耳機確認左右聲道是否正確分離。",
+    "spkPlaying": "正在播放 {ch}…",
+    "spkError": "音訊輸出遭瀏覽器阻擋，請再按一次按鈕啟用聲音。",
+    "demoMode": "範例訊號",
+    "exportJson": "匯出 JSON",
+    "importJson": "匯入備份",
+    "resetBtn": "重置",
+    "backupTitle": "檢測紀錄與 JSON 備份",
+    "backupHint": "僅在本機瀏覽器保存數值摘要，絕不儲存或上傳任何影片、錄音或截圖。",
+    "clearLogs": "清空紀錄",
+    "noLogs": "尚無檢測紀錄。按下「匯出 JSON」可同步保存本次摘要。",
+    "statePending": "待測",
+    "stateOk": "正常",
+    "stateIssue": "異常",
+    "privacyFooter": "100% 純本機瀏覽器運算 · 零上傳、零廣告、免登入。",
+    "monitorWarn": "已開啟即時監聽：請務必戴上耳機，避免喇叭回授產生尖銳嘯叫。",
+    "monitorDemoHint": "請先開啟真實麥克風才能即時監聽自己聲音；範例模式下避免假迴音。",
+    "errNoMediaApi": "目前瀏覽器環境需 HTTPS 或 localhost 才能存取鏡頭與麥克風，範例訊號仍可互動體驗。",
+    "errCamDenied": "鏡頭權限遭拒，請在網址列允許攝影機權限後再按「開啟鏡頭」。",
+    "errCamNotFound": "此裝置未偵測到攝影機，已維持範例畫面。",
+    "errCamBusy": "鏡頭可能正被其他會議軟體占用，請先關閉後重試。",
+    "errCamGeneric": "暫時無法開啟鏡頭，請嘗試切換鏡頭裝置或降低畫質。",
+    "errMicDenied": "麥克風權限遭拒，請在網址列允許麥克風權限後再按「開啟麥克風」。",
+    "errMicNotFound": "此裝置未偵測到麥克風，已維持範例波形。",
+    "errMicBusy": "麥克風可能正被其他程式占用，請先關閉後重試。",
+    "errMicGeneric": "暫時無法開啟麥克風，請檢查輸入裝置設定。",
+    "toastSnapshot": "已在本機儲存截圖。",
+    "toastReportSaved": "已匯出 JSON 檢測報告。",
+    "toastReportRestored": "已還原 {n} 筆檢測紀錄。",
+    "toastReportInvalid": "JSON 備份格式無效，無法匯入。",
+    "toastReset": "已重置狀態並釋放鏡頭與麥克風。",
+    "toastCopied": "已複製連結。",
+    "toastLogsCleared": "已清空檢測紀錄。",
+    "shareLink": "分享這個小工具",
+    "shareText": "開會前免下載免登入，在瀏覽器本機快速測試鏡頭、麥克風波形與左右耳機聲道。",
+    "helpQuickTitle": "開會前 10 秒快速檢查",
+    "helpQuickBody": "開啟網頁即提供「範例測試畫面」與範例波形，無須授權就能立刻體驗互動。按下「開啟鏡頭」與「開啟麥克風」即可切換真實硬體檢測；耳機左右聲道測試完全免權限。",
+    "betaNotice": "Beta v001 提供完整繁體中文與英文介面；其他語系的功能按鈕目前暫以英文顯示，轉正式版前將補齊全部 18 語。",
+    "helpPrivacyTitle": "純本機隱私保護",
+    "helpPrivacyBody": "所有影像幀、麥克風收音、5 秒回放錄音與截圖均只存在於裝置記憶體內，絕不上傳任何伺服器。匯出的 JSON 僅含數值摘要。",
+    "helpTroubleshootTitle": "鏡頭或麥克風無法開啟？",
+    "helpTroubleshootBody": "請確認網址為 https:// 開頭（或本機 localhost）。在 iPhone/iPad Safari 或電腦版 Chrome，點擊網址列左側圖示允許「攝影機／麥克風」權限後重試。"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, appText, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Cam & Mic Check — 100% client-side camera, microphone & stereo audio bench.
+const el = id => document.getElementById(id);
+const STORAGE_KEY = 'mic-cam-check.state.v1';
+const LANG_KEY = 'mic-cam-check.language';
+const CANONICAL_URL = 'https://peterkuo.github.io/mic-cam-check/';
+const MAX_HISTORY = 10;
+const MAX_REC_SECONDS = 5;
+const MAX_IMPORT_BYTES = 100 * 1024;
+const VALID_STATUSES = ['pending', 'ok', 'issue'];
+const VALID_PRESETS = ['auto', '1080', '720', '480'];
+
+const languageSelect = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+let toastTimer = 0;
+
+function activeLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tx(key, vars) {
+  const lang = activeLang();
+  const dict = appText[lang] || appText.en;
+  let str = dict[key] ?? appText.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
+  }
+  return str;
+}
+
+function showToast(message, durationMs = 1900) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.textContent = String(message ?? '');
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+// ---------- Safe State Persistence ----------
+function defaultState() {
+  return {
+    demo: true,
+    mirror: true,
+    grid: false,
+    preset: '720',
+    volume: 50,
+    echo: true,
+    noise: true,
+    gain: true,
+    readiness: { cam: 'pending', mic: 'pending', spk: 'pending' },
+    history: []
+  };
+}
+
+function sanitizeHistoryEntry(item) {
+  if (!item || typeof item !== 'object') return null;
+  const ts = typeof item.ts === 'string' && !Number.isNaN(Date.parse(item.ts))
+    ? item.ts
+    : null;
+  if (!ts) return null;
+  const pickStatus = v => VALID_STATUSES.includes(v) ? v : 'pending';
+  return {
+    ts,
+    cam: pickStatus(item.cam),
+    mic: pickStatus(item.mic),
+    spk: pickStatus(item.spk),
+    res: typeof item.res === 'string' ? item.res.slice(0, 24) : '—',
+    fps: Number.isFinite(item.fps) && item.fps >= 0 && item.fps <= 240 ? Number(item.fps.toFixed(1)) : 0,
+    peakDb: Number.isFinite(item.peakDb) && item.peakDb >= -100 && item.peakDb <= 12 ? Number(item.peakDb.toFixed(1)) : -60
+  };
+}
+
+function loadState() {
+  const base = defaultState();
+  try {
+    const raw = localStorage.getItem('archive:mic-cam-check:v001:' + STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return base;
+    if (typeof parsed.demo === 'boolean') base.demo = parsed.demo;
+    if (typeof parsed.mirror === 'boolean') base.mirror = parsed.mirror;
+    if (typeof parsed.grid === 'boolean') base.grid = parsed.grid;
+    if (VALID_PRESETS.includes(parsed.preset)) base.preset = parsed.preset;
+    if (Number.isFinite(parsed.volume)) base.volume = Math.max(10, Math.min(100, Math.round(parsed.volume / 5) * 5));
+    if (typeof parsed.echo === 'boolean') base.echo = parsed.echo;
+    if (typeof parsed.noise === 'boolean') base.noise = parsed.noise;
+    if (typeof parsed.gain === 'boolean') base.gain = parsed.gain;
+    if (parsed.readiness && typeof parsed.readiness === 'object') {
+      for (const k of ['cam', 'mic', 'spk']) {
+        if (VALID_STATUSES.includes(parsed.readiness[k])) base.readiness[k] = parsed.readiness[k];
+      }
+    }
+    if (Array.isArray(parsed.history)) {
+      base.history = parsed.history.map(sanitizeHistoryEntry).filter(Boolean).slice(0, MAX_HISTORY);
+    }
+  } catch {
+    try { localStorage.removeItem('archive:mic-cam-check:v001:' + STORAGE_KEY); } catch {}
+  }
+  return base;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:mic-cam-check:v001:' + STORAGE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+let state = loadState();
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:mic-cam-check:v001:' + LANG_KEY)); } catch {}
+
+// ---------- Runtime Media State ----------
+let camStream = null;
+let micStream = null;
+let camBlocked = false;
+let micBlocked = false;
+let camDeviceId = '';
+let micDeviceId = '';
+let camResLabel = '—';
+let camFpsValue = 0;
+let camLightKey = 'lightNa';
+let frameCounter = 0;
+let lastFpsAt = performance.now();
+let lastLumaAt = 0;
+let videoFrameCbId = 0;
+
+let audioCtx = null;
+let micSource = null;
+let micAnalyser = null;
+let micMonitorGain = null;
+let micMonitorOn = false;
+let micTimeBuf = null;
+let micLevelDb = -60;
+let micPeakDb = -60;
+let micPeakHoldAt = 0;
+let micClipUntil = 0;
+let micSampleRateLabel = '—';
+let micChannelsCount = 0;
+
+let isRecording = false;
+let recTimer = 0;
+let recTick = 0;
+let recStartedAt = 0;
+let recProcessor = null;
+let recMuteGain = null;
+let recChunks = [];
+let recSampleRate = 48000;
+let recBlobUrl = '';
+let recDurationSec = 0;
+let recIsDemo = false;
+
+let spkTimer = 0;
+let spkPlayingChannel = '';
+let rafId = 0;
+let simTime = 0;
+let lastFrameAt = performance.now();
+let lastAutoMicCheckAt = 0;
+
+const camVideo = el('camVideo');
+const camCanvas = el('camCanvas');
+const camCtx = camCanvas.getContext('2d');
+const micCanvas = el('micCanvas');
+const micCtx = micCanvas.getContext('2d');
+const recAudio = el('recAudio');
+
+const lumaCanvas = document.createElement('canvas');
+lumaCanvas.width = 48;
+lumaCanvas.height = 27;
+const lumaCtx = lumaCanvas.getContext('2d', { willReadFrequently: true });
+
+// Global hook used by site.js before reloading for an installed-app update.
+function isSessionBusy() {
+  return Boolean(camStream || micStream || isRecording);
+}
+
+// ---------- Language ----------
+el('version').textContent = RELEASE + ' · Beta';
+languageSelect.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  languageSelect.add(new Option(text.name, code));
+}
+
+function translate() {
+  const code = activeLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = tx('appTitle');
+  const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (appleMeta) appleMeta.setAttribute('content', tx('appTitle'));
+  languageSelect.options[0].textContent = t.auto;
+  languageSelect.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    node.textContent = t[node.dataset.text];
+  }
+  for (const node of document.querySelectorAll('[data-i18n]')) {
+    node.textContent = tx(node.dataset.i18n);
+  }
+  el('appTitle').textContent = tx('appTitle');
+  const fb = el('feedback');
+  if (fb) {
+    const params = new URLSearchParams({ app: 'mic-cam-check', v: RELEASE, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  const betaNote = el('betaNote');
+  if (betaNote) betaNote.hidden = code === 'en' || code === 'zh-TW';
+  syncUiText();
+  renderHistory();
+}
+
+languageSelect.onchange = () => {
+  choice = matchLanguage(languageSelect.value);
+  try {
+    if (choice) localStorage.setItem('archive:mic-cam-check:v001:' + LANG_KEY, choice);
+    else localStorage.removeItem('archive:mic-cam-check:v001:' + LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+// ---------- UI Sync ----------
+function setBadge(node, stateName, textKey) {
+  node.dataset.state = stateName;
+  node.textContent = tx(textKey);
+}
+
+function setNotice(node, message, tone = 'warn') {
+  if (!message) {
+    node.hidden = true;
+    node.textContent = '';
+    return;
+  }
+  node.hidden = false;
+  node.dataset.tone = tone;
+  node.textContent = message;
+}
+
+function syncStatusPill(id, textId, status) {
+  const pill = el(id);
+  pill.dataset.status = status;
+  const labelKey = status === 'ok' ? 'stateOk' : status === 'issue' ? 'stateIssue' : 'statePending';
+  el(textId).textContent = tx(labelKey);
+}
+
+function syncUiText() {
+  // Camera UI
+  const camToggleLabel = el('camToggle').querySelector('span');
+  if (camStream) {
+    setBadge(el('camBadge'), 'live', 'badgeLive');
+    el('camStageLabel').textContent = tx('liveSignal');
+    camToggleLabel.textContent = tx('camStop');
+    el('camToggle').dataset.active = 'true';
+  } else if (state.demo) {
+    setBadge(el('camBadge'), camBlocked ? 'warn' : 'demo', camBlocked ? 'badgeBlocked' : 'badgeDemo');
+    el('camStageLabel').textContent = tx('demoSignal');
+    camToggleLabel.textContent = tx('camStart');
+    el('camToggle').dataset.active = 'false';
+  } else {
+    setBadge(el('camBadge'), camBlocked ? 'err' : 'off', camBlocked ? 'badgeBlocked' : 'badgeOff');
+    el('camStageLabel').textContent = tx('camOffLabel');
+    camToggleLabel.textContent = tx('camStart');
+    el('camToggle').dataset.active = 'false';
+  }
+
+  el('camMirror').setAttribute('aria-pressed', String(state.mirror));
+  el('camGrid').setAttribute('aria-pressed', String(state.grid));
+  el('camGridOverlay').hidden = !state.grid;
+  el('camPreset').value = state.preset;
+  el('camLight').textContent = tx(camLightKey);
+  el('camRes').textContent = camResLabel;
+  el('camFps').textContent = camFpsValue > 0 ? camFpsValue.toFixed(1) : '—';
+  el('camStagePill').textContent = camFpsValue > 0 && camResLabel !== '—'
+    ? camResLabel + ' · ' + camFpsValue.toFixed(1) + ' fps'
+    : '—';
+
+  // Mic UI
+  const micToggleLabel = el('micToggle').querySelector('span');
+  if (micStream) {
+    setBadge(el('micBadge'), 'live', 'badgeLive');
+    micToggleLabel.textContent = tx('micStop');
+    el('micToggle').dataset.active = 'true';
+  } else if (state.demo) {
+    setBadge(el('micBadge'), micBlocked ? 'warn' : 'demo', micBlocked ? 'badgeBlocked' : 'badgeDemo');
+    micToggleLabel.textContent = tx('micStart');
+    el('micToggle').dataset.active = 'false';
+  } else {
+    setBadge(el('micBadge'), micBlocked ? 'err' : 'off', micBlocked ? 'badgeBlocked' : 'badgeOff');
+    micToggleLabel.textContent = tx('micStart');
+    el('micToggle').dataset.active = 'false';
+  }
+  el('micMonitor').setAttribute('aria-pressed', String(micMonitorOn));
+  el('micRate').textContent = micSampleRateLabel;
+  el('optEcho').checked = state.echo;
+  el('optNoise').checked = state.noise;
+  el('optGain').checked = state.gain;
+
+  // Recording UI
+  el('recToggle').textContent = isRecording ? tx('recStop') : tx('recStart');
+  el('recPlay').disabled = !recBlobUrl || isRecording;
+  el('recPlay').textContent = !recAudio.paused && !recAudio.ended ? tx('stopClip') : tx('playClip');
+  if (recBlobUrl && !isRecording) {
+    el('recBar').hidden = false;
+    el('recStatus').textContent = tx(recIsDemo ? 'recDemoReady' : 'recReady', { s: recDurationSec.toFixed(1) });
+  } else if (!isRecording) {
+    el('recBar').hidden = true;
+  }
+
+  // Speaker UI
+  el('spkVolume').value = String(state.volume);
+  el('spkVolVal').textContent = state.volume + '%';
+  setBadge(el('spkBadge'), spkPlayingChannel ? 'live' : 'ready', spkPlayingChannel ? 'badgePlaying' : 'badgeReady');
+  for (const btn of document.querySelectorAll('.chan-btn')) {
+    btn.dataset.playing = String(btn.dataset.channel === spkPlayingChannel);
+  }
+
+  // Demo & Readiness
+  el('demoToggle').setAttribute('aria-pressed', String(state.demo));
+  syncStatusPill('statusCam', 'statusCamText', state.readiness.cam);
+  syncStatusPill('statusMic', 'statusMicText', state.readiness.mic);
+  syncStatusPill('statusSpk', 'statusSpkText', state.readiness.spk);
+  populateDevicePlaceholder('camSelect', 'noCamDevice', !camStream);
+  populateDevicePlaceholder('micSelect', 'noMicDevice', !micStream);
+}
+
+function populateDevicePlaceholder(selectId, emptyKey, allowDefault) {
+  const select = el(selectId);
+  if (select.options.length === 0) {
+    select.add(new Option(tx(allowDefault ? 'defaultDevice' : emptyKey), ''));
+  } else if (select.options.length === 1 && select.options[0].value === '') {
+    select.options[0].textContent = tx('defaultDevice');
+  }
+}
+
+async function refreshDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    fillSelect('camSelect', devices.filter(d => d.kind === 'videoinput'), camDeviceId, 'camTitle');
+    fillSelect('micSelect', devices.filter(d => d.kind === 'audioinput'), micDeviceId, 'micTitle');
+  } catch {}
+}
+
+function fillSelect(selectId, items, activeId, prefixKey) {
+  const select = el(selectId);
+  const currentVal = activeId || select.value;
+  select.replaceChildren();
+  if (!items.length) {
+    select.add(new Option(tx(selectId === 'camSelect' ? 'noCamDevice' : 'noMicDevice'), ''));
+    return;
+  }
+  items.forEach((dev, idx) => {
+    const fallback = tx(prefixKey) + ' ' + (idx + 1);
+    const label = dev.label ? dev.label.slice(0, 60) : fallback;
+    select.add(new Option(label, dev.deviceId));
+  });
+  if (currentVal && [...select.options].some(o => o.value === currentVal)) {
+    select.value = currentVal;
+  }
+}
+
+// ---------- Audio Context Helper ----------
+function ensureAudioContext() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return null;
+  if (!audioCtx || audioCtx.state === 'closed') {
+    audioCtx = new Ctx();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+// ---------- Camera Engine ----------
+function cameraConstraints() {
+  const presetMap = {
+    '1080': { width: { ideal: 1920 }, height: { ideal: 1080 } },
+    '720': { width: { ideal: 1280 }, height: { ideal: 720 } },
+    '480': { width: { ideal: 640 }, height: { ideal: 480 } },
+    'auto': { width: { ideal: 1280 }, height: { ideal: 720 } }
+  };
+  const video = { ...(presetMap[state.preset] || presetMap['720']), frameRate: { ideal: 30 } };
+  if (camDeviceId) video.deviceId = { exact: camDeviceId };
+  else video.facingMode = 'user';
+  return { video, audio: false };
+}
+
+function stopCamera() {
+  if (videoFrameCbId && typeof camVideo.cancelVideoFrameCallback === 'function') {
+    try { camVideo.cancelVideoFrameCallback(videoFrameCbId); } catch {}
+    videoFrameCbId = 0;
+  }
+  if (camStream) {
+    for (const track of camStream.getTracks()) {
+      try { track.stop(); } catch {}
+    }
+    camStream = null;
+  }
+  camVideo.srcObject = null;
+  frameCounter = 0;
+  camFpsValue = state.demo ? 30 : 0;
+  camResLabel = state.demo ? '1280 × 720' : '—';
+  camLightKey = state.demo ? 'lightBalanced' : 'lightNa';
+  syncUiText();
+}
+
+function trackVideoFrames() {
+  if (!camStream) return;
+  if (typeof camVideo.requestVideoFrameCallback === 'function') {
+    const onFrame = now => {
+      if (!camStream) return;
+      frameCounter++;
+      const dt = now - lastFpsAt;
+      if (dt >= 700) {
+        camFpsValue = (frameCounter * 1000) / dt;
+        frameCounter = 0;
+        lastFpsAt = now;
+      }
+      videoFrameCbId = camVideo.requestVideoFrameCallback(onFrame);
+    };
+    lastFpsAt = performance.now();
+    frameCounter = 0;
+    videoFrameCbId = camVideo.requestVideoFrameCallback(onFrame);
+  }
+}
+
+async function startCamera() {
+  setNotice(el('camNotice'), '');
+  if (!navigator.mediaDevices?.getUserMedia) {
+    camBlocked = true;
+    setNotice(el('camNotice'), tx('errNoMediaApi'), 'warn');
+    syncUiText();
+    return;
+  }
+  stopCamera();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia(cameraConstraints());
+    camStream = stream;
+    camBlocked = false;
+    const track = stream.getVideoTracks()[0];
+    const settings = track?.getSettings?.() || {};
+    if (settings.deviceId) camDeviceId = settings.deviceId;
+    camVideo.srcObject = stream;
+    await camVideo.play().catch(() => {});
+    camResLabel = (settings.width || camVideo.videoWidth || 1280) + ' × ' + (settings.height || camVideo.videoHeight || 720);
+    camFpsValue = settings.frameRate || 30;
+    if (state.readiness.cam === 'pending') {
+      state.readiness.cam = 'ok';
+      saveState();
+    }
+    trackVideoFrames();
+    await refreshDevices();
+    syncUiText();
+  } catch (err) {
+    camBlocked = true;
+    const name = err?.name || '';
+    const msg = name === 'NotAllowedError' || name === 'SecurityError' ? tx('errCamDenied')
+      : name === 'NotFoundError' || name === 'DevicesNotFoundError' ? tx('errCamNotFound')
+      : name === 'NotReadableError' || name === 'TrackStartError' ? tx('errCamBusy')
+      : tx('errCamGeneric');
+    setNotice(el('camNotice'), msg, 'err');
+    camFpsValue = state.demo ? 30 : 0;
+    camResLabel = state.demo ? '1280 × 720' : '—';
+    camLightKey = state.demo ? 'lightBalanced' : 'lightNa';
+    syncUiText();
+  }
+}
+
+function estimateBrightness(source, w, h) {
+  if (!lumaCtx || w <= 0 || h <= 0) return;
+  try {
+    lumaCtx.drawImage(source, 0, 0, 48, 27);
+    const data = lumaCtx.getImageData(0, 0, 48, 27).data;
+    let sum = 0;
+    const px = 48 * 27;
+    for (let i = 0; i < data.length; i += 4) {
+      sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    }
+    const avg = sum / px;
+    camLightKey = avg < 52 ? 'lightDark' : avg < 92 ? 'lightDim' : avg > 205 ? 'lightBright' : 'lightBalanced';
+  } catch {}
+}
+
+function drawDemoCamera(t) {
+  const w = camCanvas.width;
+  const h = camCanvas.height;
+  camCtx.save();
+  camCtx.clearRect(0, 0, w, h);
+
+  // Subtle muted studio calibration bars (low saturation, calm aesthetic)
+  const bars = ['#26312d', '#344740', '#4f6d63', '#8ca89d', '#d8d5c9', '#948d7a', '#4a463d'];
+  const bw = w / bars.length;
+  for (let i = 0; i < bars.length; i++) {
+    camCtx.fillStyle = bars[i];
+    camCtx.fillRect(i * bw, 0, bw + 1, h * 0.72);
+  }
+  camCtx.fillStyle = '#1b2421';
+  camCtx.fillRect(0, h * 0.72, w, h * 0.28);
+
+  // Center framing reticle + subtle mirror indicator motion
+  const cx = w * 0.5;
+  const cy = h * 0.44;
+  const r = Math.min(w, h) * 0.18;
+  camCtx.strokeStyle = 'rgba(246, 245, 240, 0.78)';
+  camCtx.lineWidth = 2;
+  camCtx.beginPath();
+  camCtx.arc(cx, cy, r, 0, Math.PI * 2);
+  camCtx.stroke();
+
+  // Gentle breathing inner ring + sweeping radar tick
+  const pulseR = r * (0.48 + 0.04 * Math.sin(t * 2.2));
+  camCtx.strokeStyle = 'rgba(166, 212, 198, 0.7)';
+  camCtx.lineWidth = 1.6;
+  camCtx.beginPath();
+  camCtx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+  camCtx.stroke();
+
+  const angle = (t * 0.9) % (Math.PI * 2);
+  const mx = state.mirror ? -Math.cos(angle) : Math.cos(angle);
+  const my = Math.sin(angle);
+  camCtx.fillStyle = '#e8b25c';
+  camCtx.beginPath();
+  camCtx.arc(cx + mx * r, cy + my * r, 5.5, 0, Math.PI * 2);
+  camCtx.fill();
+
+  // Moving sync bar along bottom panel
+  const syncW = w * 0.16;
+  const phase = (Math.sin(t * 1.8) * 0.5 + 0.5) * (w - syncW - 80);
+  const sx = state.mirror ? (w - 40 - syncW - phase) : (40 + phase);
+  camCtx.fillStyle = 'rgba(246, 245, 240, 0.16)';
+  camCtx.fillRect(40, h * 0.84, w - 80, 10);
+  camCtx.fillStyle = '#a6d4c6';
+  camCtx.fillRect(sx, h * 0.84, syncW, 10);
+  camCtx.restore();
+}
+
+function drawOffCamera() {
+  const w = camCanvas.width;
+  const h = camCanvas.height;
+  camCtx.fillStyle = '#1b221f';
+  camCtx.fillRect(0, 0, w, h);
+  camCtx.strokeStyle = 'rgba(246, 245, 240, 0.25)';
+  camCtx.lineWidth = 2;
+  camCtx.beginPath();
+  camCtx.arc(w / 2, h / 2 - 14, 34, 0, Math.PI * 2);
+  camCtx.stroke();
+  camCtx.fillStyle = 'rgba(246, 245, 240, 0.65)';
+  camCtx.font = '500 20px system-ui, sans-serif';
+  camCtx.textAlign = 'center';
+  camCtx.fillText(tx('camOffLabel'), w / 2, h / 2 + 46);
+}
+
+function renderCameraFrame(now) {
+  const cw = camCanvas.width;
+  const ch = camCanvas.height;
+  if (camStream && camVideo.readyState >= 2) {
+    const vw = camVideo.videoWidth;
+    const vh = camVideo.videoHeight;
+    if (vw > 0 && vh > 0) {
+      const nextRes = vw + ' × ' + vh;
+      if (nextRes !== camResLabel) {
+        camResLabel = nextRes;
+        el('camRes').textContent = camResLabel;
+      }
+      // Cover crop cleanly into 16:9 canvas
+      const srcAspect = vw / vh;
+      const dstAspect = cw / ch;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (srcAspect > dstAspect) {
+        sw = vh * dstAspect;
+        sx = (vw - sw) / 2;
+      } else {
+        sh = vw / dstAspect;
+        sy = (vh - sh) / 2;
+      }
+      camCtx.save();
+      if (state.mirror) {
+        camCtx.translate(cw, 0);
+        camCtx.scale(-1, 1);
+      }
+      camCtx.drawImage(camVideo, sx, sy, sw, sh, 0, 0, cw, ch);
+      camCtx.restore();
+
+      if (typeof camVideo.requestVideoFrameCallback !== 'function') {
+        frameCounter++;
+        const dt = now - lastFpsAt;
+        if (dt >= 700) {
+          camFpsValue = (frameCounter * 1000) / dt;
+          frameCounter = 0;
+          lastFpsAt = now;
+        }
+      }
+      if (now - lastLumaAt > 480) {
+        lastLumaAt = now;
+        estimateBrightness(camCanvas, cw, ch);
+        el('camLight').textContent = tx(camLightKey);
+        el('camFps').textContent = camFpsValue.toFixed(1);
+        el('camStagePill').textContent = camResLabel + ' · ' + camFpsValue.toFixed(1) + ' fps';
+      }
+    }
+  } else if (state.demo) {
+    camResLabel = '1280 × 720';
+    camFpsValue = 30.0;
+    camLightKey = 'lightBalanced';
+    drawDemoCamera(simTime);
+  } else {
+    drawOffCamera();
+  }
+}
+
+function saveSnapshot() {
+  const link = document.createElement('a');
+  const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
+  link.download = 'cam-check-' + stamp + '.png';
+  try {
+    link.setAttribute('href', camCanvas.toDataURL('image/png'));
+    link.click();
+    showToast(tx('toastSnapshot'));
+  } catch {
+    showToast(tx('errCamGeneric'));
+  }
+}
+
+// ---------- Microphone Engine ----------
+function micConstraints() {
+  const audio = {
+    echoCancellation: state.echo,
+    noiseSuppression: state.noise,
+    autoGainControl: state.gain
+  };
+  if (micDeviceId) audio.deviceId = { exact: micDeviceId };
+  return { audio, video: false };
+}
+
+function disconnectMicNodes() {
+  if (isRecording) stopRecording(true);
+  if (micSource) {
+    try { micSource.disconnect(); } catch {}
+    micSource = null;
+  }
+  if (micAnalyser) {
+    try { micAnalyser.disconnect(); } catch {}
+    micAnalyser = null;
+  }
+  if (micMonitorGain) {
+    try { micMonitorGain.disconnect(); } catch {}
+    micMonitorGain = null;
+  }
+}
+
+function stopMic() {
+  disconnectMicNodes();
+  micMonitorOn = false;
+  if (micStream) {
+    for (const track of micStream.getTracks()) {
+      try { track.stop(); } catch {}
+    }
+    micStream = null;
+  }
+  micLevelDb = -60;
+  micPeakDb = state.demo ? -12.0 : -60;
+  micSampleRateLabel = state.demo ? '48 kHz' : '—';
+  micChannelsCount = 0;
+  setNotice(el('micNotice'), '');
+  syncUiText();
+}
+
+async function startMic() {
+  setNotice(el('micNotice'), '');
+  if (!navigator.mediaDevices?.getUserMedia) {
+    micBlocked = true;
+    setNotice(el('micNotice'), tx('errNoMediaApi'), 'warn');
+    syncUiText();
+    return;
+  }
+  stopMic();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia(micConstraints());
+    const ctx = ensureAudioContext();
+    if (!ctx) throw Error('AudioContext unavailable');
+    micStream = stream;
+    micBlocked = false;
+    const track = stream.getAudioTracks()[0];
+    const settings = track?.getSettings?.() || {};
+    if (settings.deviceId) micDeviceId = settings.deviceId;
+    micChannelsCount = settings.channelCount || 1;
+    const sr = settings.sampleRate || ctx.sampleRate || 48000;
+    micSampleRateLabel = (sr / 1000).toFixed(sr % 1000 === 0 ? 0 : 1) + ' kHz';
+
+    micSource = ctx.createMediaStreamSource(stream);
+    micAnalyser = ctx.createAnalyser();
+    micAnalyser.fftSize = 1024;
+    micAnalyser.smoothingTimeConstant = 0.72;
+    micTimeBuf = new Float32Array(micAnalyser.fftSize);
+    micSource.connect(micAnalyser);
+
+    micMonitorGain = ctx.createGain();
+    micMonitorGain.gain.value = 0;
+    micSource.connect(micMonitorGain);
+    micMonitorGain.connect(ctx.destination);
+
+    micPeakDb = -60;
+    micPeakHoldAt = performance.now();
+    await refreshDevices();
+    syncUiText();
+  } catch (err) {
+    micBlocked = true;
+    const name = err?.name || '';
+    const msg = name === 'NotAllowedError' || name === 'SecurityError' ? tx('errMicDenied')
+      : name === 'NotFoundError' || name === 'DevicesNotFoundError' ? tx('errMicNotFound')
+      : name === 'NotReadableError' || name === 'TrackStartError' ? tx('errMicBusy')
+      : tx('errMicGeneric');
+    setNotice(el('micNotice'), msg, 'err');
+    micSampleRateLabel = state.demo ? '48 kHz' : '—';
+    syncUiText();
+  }
+}
+
+function toggleMonitor() {
+  if (!micStream || !micMonitorGain || !audioCtx) {
+    setNotice(el('micNotice'), tx('monitorDemoHint'), 'info');
+    return;
+  }
+  micMonitorOn = !micMonitorOn;
+  const now = audioCtx.currentTime;
+  micMonitorGain.gain.setTargetAtTime(micMonitorOn ? 0.65 : 0, now, 0.03);
+  setNotice(el('micNotice'), micMonitorOn ? tx('monitorWarn') : '', 'warn');
+  syncUiText();
+}
+
+function dbToPercent(db) {
+  return Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
+}
+
+function renderMicFrame(now) {
+  const w = micCanvas.width;
+  const h = micCanvas.height;
+  micCtx.clearRect(0, 0, w, h);
+
+  // Subtle center reference hairline
+  micCtx.strokeStyle = '#dfddd3';
+  micCtx.lineWidth = 1;
+  micCtx.beginPath();
+  micCtx.moveTo(0, h / 2);
+  micCtx.lineTo(w, h / 2);
+  micCtx.stroke();
+
+  let samples = null;
+  let rms = 0;
+
+  if (micStream && micAnalyser && micTimeBuf) {
+    micAnalyser.getFloatTimeDomainData(micTimeBuf);
+    samples = micTimeBuf;
+    let sumSq = 0;
+    let maxAbs = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      sumSq += s * s;
+      const a = Math.abs(s);
+      if (a > maxAbs) maxAbs = a;
+    }
+    rms = Math.sqrt(sumSq / samples.length);
+    const db = rms > 0.00001 ? Math.max(-60, Math.min(0, 20 * Math.log10(rms))) : -60;
+    micLevelDb = db;
+    if (maxAbs >= 0.96) micClipUntil = now + 1200;
+    if (db >= micPeakDb || now - micPeakHoldAt > 2600) {
+      micPeakDb = Math.max(db, micPeakDb - 0.35);
+      if (db >= micPeakDb) micPeakHoldAt = now;
+    }
+    if (db > -45 && state.readiness.mic === 'pending' && now - lastAutoMicCheckAt > 400) {
+      lastAutoMicCheckAt = now;
+      state.readiness.mic = 'ok';
+      saveState();
+      syncStatusPill('statusMic', 'statusMicText', 'ok');
+    }
+  } else if (state.demo) {
+    // Realistic organic voice-cadence demo wave
+    const envelope = 0.22 + 0.38 * Math.max(0, Math.sin(simTime * 1.45)) * (0.65 + 0.35 * Math.sin(simTime * 4.3));
+    const len = 180;
+    samples = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      const win = Math.sin(u * Math.PI);
+      const val = envelope * win * (
+        0.55 * Math.sin(u * 26 + simTime * 11) +
+        0.3 * Math.sin(u * 53 - simTime * 7) +
+        0.15 * Math.cos(u * 87 + simTime * 5)
+      );
+      samples[i] = val;
+      rms += val * val;
+    }
+    rms = Math.sqrt(rms / len);
+    micLevelDb = Math.max(-60, Math.min(0, 20 * Math.log10(Math.max(rms, 0.001))));
+    if (micLevelDb > micPeakDb || now - micPeakHoldAt > 2400) {
+      micPeakDb = Math.max(micLevelDb, micPeakDb - 0.25);
+      if (micLevelDb >= micPeakDb) micPeakHoldAt = now;
+    }
+    micSampleRateLabel = '48 kHz';
+  } else {
+    micLevelDb = -60;
+    micPeakDb = -60;
+  }
+
+  // Draw waveform
+  if (samples) {
+    micCtx.strokeStyle = micStream ? '#1f5f52' : '#58897e';
+    micCtx.lineWidth = 2.4;
+    micCtx.lineJoin = 'round';
+    micCtx.beginPath();
+    const step = w / (samples.length - 1);
+    for (let i = 0; i < samples.length; i++) {
+      const x = i * step;
+      const y = h / 2 - samples[i] * (h * 0.44);
+      if (i === 0) micCtx.moveTo(x, y);
+      else micCtx.lineTo(x, y);
+    }
+    micCtx.stroke();
+  }
+
+  el('micMeterFill').style.width = dbToPercent(micLevelDb).toFixed(1) + '%';
+  el('micMeterPeak').style.left = Math.min(99, dbToPercent(micPeakDb)).toFixed(1) + '%';
+  el('micLevel').textContent = micStream || state.demo ? micLevelDb.toFixed(1) + ' dB' : '—';
+  el('micPeak').textContent = micStream || state.demo ? micPeakDb.toFixed(1) + ' dB' : '—';
+  el('micClipTag').hidden = now >= micClipUntil;
+}
+
+// ---------- Local 5s WAV Loopback Recorder (iOS Safari Safe) ----------
+function encodeWavBlob(floatSamples, sampleRate) {
+  const numSamples = floatSamples.length;
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset, s) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+  let offset = 44;
+  for (let i = 0; i < numSamples; i++) {
+    const s = Math.max(-1, Math.min(1, floatSamples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    offset += 2;
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function clearClip() {
+  try { recAudio.pause(); recAudio.currentTime = 0; } catch {}
+  if (recBlobUrl) {
+    try { URL.revokeObjectURL(recBlobUrl); } catch {}
+    recBlobUrl = '';
+  }
+  recAudio.removeAttribute('src');
+  recDurationSec = 0;
+  recIsDemo = false;
+  syncUiText();
+}
+
+function buildDemoClipBlob() {
+  const sr = 22050;
+  const dur = 1.8;
+  const len = Math.floor(sr * dur);
+  const pcm = new Float32Array(len);
+  const notes = [392.0, 493.88, 587.33];
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    const idx = Math.min(2, Math.floor(t / 0.6));
+    const localT = t - idx * 0.6;
+    const env = Math.min(1, localT / 0.03) * Math.exp(-localT * 3.8);
+    pcm[i] = 0.25 * env * Math.sin(2 * Math.PI * notes[idx] * t);
+  }
+  return { blob: encodeWavBlob(pcm, sr), dur };
+}
+
+function stopRecording(discard = false) {
+  clearTimeout(recTimer);
+  clearInterval(recTick);
+  if (recProcessor) {
+    try { recProcessor.disconnect(); } catch {}
+    recProcessor.onaudioprocess = null;
+    recProcessor = null;
+  }
+  if (recMuteGain) {
+    try { recMuteGain.disconnect(); } catch {}
+    recMuteGain = null;
+  }
+  const wasRecording = isRecording;
+  isRecording = false;
+  if (!wasRecording) return;
+
+  if (discard) {
+    recChunks = [];
+    syncUiText();
+    return;
+  }
+
+  let total = 0;
+  for (const c of recChunks) total += c.length;
+  if (total === 0) {
+    recChunks = [];
+    syncUiText();
+    return;
+  }
+  const merged = new Float32Array(total);
+  let pos = 0;
+  for (const c of recChunks) {
+    merged.set(c, pos);
+    pos += c.length;
+  }
+  recChunks = [];
+  clearClip();
+  const blob = encodeWavBlob(merged, recSampleRate);
+  recBlobUrl = URL.createObjectURL(blob);
+  recAudio.setAttribute('src', recBlobUrl);
+  recDurationSec = total / recSampleRate;
+  recIsDemo = false;
+  syncUiText();
+}
+
+function startRecording() {
+  if (isRecording) {
+    stopRecording(false);
+    return;
+  }
+  clearClip();
+
+  // Demo mode: instantly synthesize a clean local WAV clip so full playback flow works
+  if (!micStream || !micSource || !audioCtx) {
+    const { blob, dur } = buildDemoClipBlob();
+    recBlobUrl = URL.createObjectURL(blob);
+    recAudio.setAttribute('src', recBlobUrl);
+    recDurationSec = dur;
+    recIsDemo = true;
+    syncUiText();
+    return;
+  }
+
+  try {
+    ensureAudioContext();
+    recSampleRate = audioCtx.sampleRate || 48000;
+    recChunks = [];
+    recProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
+    recMuteGain = audioCtx.createGain();
+    recMuteGain.gain.value = 0;
+    recProcessor.onaudioprocess = e => {
+      if (!isRecording) return;
+      const input = e.inputBuffer.getChannelData(0);
+      recChunks.push(new Float32Array(input));
+      const out = e.outputBuffer.getChannelData(0);
+      out.fill(0);
+    };
+    micSource.connect(recProcessor);
+    recProcessor.connect(recMuteGain);
+    recMuteGain.connect(audioCtx.destination);
+
+    isRecording = true;
+    recStartedAt = performance.now();
+    el('recBar').hidden = false;
+    el('recStatus').textContent = tx('recRecording', { s: MAX_REC_SECONDS });
+    recTick = setInterval(() => {
+      const left = Math.max(0, MAX_REC_SECONDS - Math.floor((performance.now() - recStartedAt) / 1000));
+      el('recStatus').textContent = tx('recRecording', { s: left });
+    }, 250);
+    recTimer = setTimeout(() => stopRecording(false), MAX_REC_SECONDS * 1000);
+    syncUiText();
+  } catch {
+    setNotice(el('micNotice'), tx('recFailed'), 'err');
+    isRecording = false;
+    syncUiText();
+  }
+}
+
+recAudio.addEventListener('ended', () => syncUiText());
+recAudio.addEventListener('pause', () => syncUiText());
+recAudio.addEventListener('play', () => syncUiText());
+
+function togglePlayClip() {
+  if (!recBlobUrl) return;
+  if (!recAudio.paused && !recAudio.ended) {
+    recAudio.pause();
+    recAudio.currentTime = 0;
+  } else {
+    recAudio.play().catch(() => showToast(tx('spkError')));
+  }
+  syncUiText();
+}
+
+// ---------- Speaker / Stereo Test (Zero Permissions) ----------
+function connectStereoPan(ctx, source, panValue) {
+  if (typeof ctx.createStereoPanner === 'function') {
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = panValue;
+    source.connect(panner);
+    panner.connect(ctx.destination);
+    return;
+  }
+  // Fallback for older WebKit / Safari without StereoPannerNode
+  const merger = ctx.createChannelMerger(2);
+  const gL = ctx.createGain();
+  const gR = ctx.createGain();
+  gL.gain.value = panValue <= 0 ? 1 : 0;
+  gR.gain.value = panValue >= 0 ? 1 : 0;
+  source.connect(gL);
+  source.connect(gR);
+  gL.connect(merger, 0, 0);
+  gR.connect(merger, 0, 1);
+  merger.connect(ctx.destination);
+}
+
+function scheduleTone(ctx, freq, panValue, startOffset, duration, peakGain) {
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+  const t0 = ctx.currentTime + startOffset;
+  env.gain.setValueAtTime(0.0001, t0);
+  env.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain), t0 + 0.025);
+  env.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  osc.connect(env);
+  connectStereoPan(ctx, env, panValue);
+  osc.start(t0);
+  osc.stop(t0 + duration + 0.04);
+}
+
+function playSpeakerTest(channel) {
+  const ctx = ensureAudioContext();
+  if (!ctx) {
+    showToast(tx('spkError'));
+    return;
+  }
+  clearTimeout(spkTimer);
+  const vol = (state.volume / 100) * 0.28;
+  spkPlayingChannel = channel;
+  const labelMap = {
+    left: tx('chanLeft'),
+    right: tx('chanRight'),
+    both: tx('chanBoth'),
+    sweep: tx('chanSweep')
+  };
+  el('spkHint').textContent = tx('spkPlaying', { ch: labelMap[channel] });
+
+  let totalMs = 820;
+  if (channel === 'left') {
+    scheduleTone(ctx, 440, -1, 0, 0.72, vol);
+  } else if (channel === 'right') {
+    scheduleTone(ctx, 523.25, 1, 0, 0.72, vol);
+  } else if (channel === 'both') {
+    scheduleTone(ctx, 392.0, 0, 0, 0.76, vol * 0.72);
+    scheduleTone(ctx, 587.33, 0, 0, 0.76, vol * 0.56);
+  } else {
+    scheduleTone(ctx, 440, -1, 0.0, 0.34, vol);
+    scheduleTone(ctx, 554.37, 0, 0.36, 0.34, vol);
+    scheduleTone(ctx, 659.25, 1, 0.72, 0.42, vol);
+    totalMs = 1220;
+  }
+
+  if (state.readiness.spk === 'pending') {
+    state.readiness.spk = 'ok';
+    saveState();
+  }
+  syncUiText();
+
+  spkTimer = setTimeout(() => {
+    spkPlayingChannel = '';
+    el('spkHint').textContent = tx('spkHint');
+    syncUiText();
+  }, totalMs);
+}
+
+// ---------- Readiness, JSON Backup & History ----------
+function cycleReadiness(key) {
+  const cur = state.readiness[key];
+  const idx = VALID_STATUSES.indexOf(cur);
+  state.readiness[key] = VALID_STATUSES[(idx + 1) % VALID_STATUSES.length];
+  saveState();
+  syncUiText();
+}
+
+function renderHistory() {
+  const list = el('checkHistory');
+  list.replaceChildren();
+  if (!state.history.length) {
+    const li = document.createElement('li');
+    li.className = 'empty-item';
+    li.textContent = tx('noLogs');
+    list.append(li);
+    return;
+  }
+  const stText = v => tx(v === 'ok' ? 'stateOk' : v === 'issue' ? 'stateIssue' : 'statePending');
+  for (const item of state.history) {
+    const li = document.createElement('li');
+    const timeEl = document.createElement('span');
+    timeEl.textContent = item.ts.replace('T', ' ').slice(0, 16);
+    const metaEl = document.createElement('span');
+    metaEl.dir = 'ltr';
+    metaEl.textContent =
+      tx('camTitle') + ': ' + stText(item.cam) + ' · ' +
+      tx('micTitle') + ': ' + stText(item.mic) + ' · ' +
+      tx('spkShort') + ': ' + stText(item.spk) +
+      (item.res && item.res !== '—' ? ' · ' + item.res : '') +
+      (item.fps ? ' @ ' + item.fps.toFixed(1) + 'fps' : '') +
+      ' · ' + item.peakDb.toFixed(1) + ' dB';
+    li.append(timeEl, metaEl);
+    list.append(li);
+  }
+}
+
+function exportJsonReport() {
+  const entry = {
+    ts: new Date().toISOString(),
+    cam: state.readiness.cam,
+    mic: state.readiness.mic,
+    spk: state.readiness.spk,
+    res: camResLabel,
+    fps: Number(camFpsValue.toFixed(1)),
+    peakDb: Number(micPeakDb.toFixed(1))
+  };
+  state.history = [entry, ...state.history].slice(0, MAX_HISTORY);
+  saveState();
+  renderHistory();
+
+  const payload = {
+    app: 'mic-cam-check',
+    schemaVersion: 1,
+    release: RELEASE,
+    exportedAt: entry.ts,
+    preferences: {
+      mirror: state.mirror,
+      grid: state.grid,
+      preset: state.preset,
+      volume: state.volume,
+      echo: state.echo,
+      noise: state.noise,
+      gain: state.gain
+    },
+    readiness: state.readiness,
+    latest: entry,
+    history: state.history
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.download = 'mic-cam-check-report-' + entry.ts.slice(0, 10) + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(tx('toastReportSaved'));
+}
+
+function importJsonFile(file) {
+  if (!file || file.size > MAX_IMPORT_BYTES) {
+    showToast(tx('toastReportInvalid'));
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(String(reader.result || ''));
+      if (!data || data.app !== 'mic-cam-check' || !Array.isArray(data.history)) {
+        throw Error('invalid');
+      }
+      const cleaned = data.history.map(sanitizeHistoryEntry).filter(Boolean).slice(0, MAX_HISTORY);
+      state.history = cleaned;
+      if (data.readiness && typeof data.readiness === 'object') {
+        for (const k of ['cam', 'mic', 'spk']) {
+          if (VALID_STATUSES.includes(data.readiness[k])) state.readiness[k] = data.readiness[k];
+        }
+      }
+      if (data.preferences && typeof data.preferences === 'object') {
+        const p = data.preferences;
+        if (typeof p.mirror === 'boolean') state.mirror = p.mirror;
+        if (typeof p.grid === 'boolean') state.grid = p.grid;
+        if (VALID_PRESETS.includes(p.preset)) state.preset = p.preset;
+        if (Number.isFinite(p.volume)) state.volume = Math.max(10, Math.min(100, Math.round(p.volume / 5) * 5));
+      }
+      saveState();
+      syncUiText();
+      renderHistory();
+      showToast(tx('toastReportRestored', { n: cleaned.length }));
+    } catch {
+      showToast(tx('toastReportInvalid'));
+    }
+  };
+  reader.readAsText(file);
+}
+
+function resetAll() {
+  stopCamera();
+  stopMic();
+  clearClip();
+  clearTimeout(spkTimer);
+  spkPlayingChannel = '';
+  camBlocked = false;
+  micBlocked = false;
+  setNotice(el('camNotice'), '');
+  setNotice(el('micNotice'), '');
+  state.readiness = { cam: 'pending', mic: 'pending', spk: 'pending' };
+  saveState();
+  syncUiText();
+  showToast(tx('toastReset'));
+}
+
+// ---------- Share (Help Modal Top, R053) ----------
+async function shareTool() {
+  const url = location.protocol === 'file:' ? CANONICAL_URL : location.origin + location.pathname;
+  const shareData = { title: tx('appTitle'), text: tx('shareText'), url };
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast(tx('toastCopied'));
+      return;
+    }
+  } catch {}
+  const ta = document.createElement('textarea');
+  ta.value = url;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.append(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch {}
+  ta.remove();
+  showToast(tx('toastCopied'));
+}
+
+// ---------- Animation Loop ----------
+function tick(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - lastFrameAt) / 1000));
+  lastFrameAt = now;
+  simTime += dt;
+  if (!document.hidden) {
+    renderCameraFrame(now);
+    renderMicFrame(now);
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+// ---------- Wire Controls ----------
+el('help').onclick = () => dialog.showModal();
+el('shareBtn').onclick = shareTool;
+
+el('camToggle').onclick = () => {
+  if (camStream) stopCamera();
+  else startCamera();
+};
+el('camMirror').onclick = () => { state.mirror = !state.mirror; saveState(); syncUiText(); };
+el('camGrid').onclick = () => { state.grid = !state.grid; saveState(); syncUiText(); };
+el('camSnap').onclick = saveSnapshot;
+el('camSelect').onchange = () => {
+  camDeviceId = el('camSelect').value;
+  if (camStream) startCamera();
+};
+el('camPreset').onchange = () => {
+  if (VALID_PRESETS.includes(el('camPreset').value)) {
+    state.preset = el('camPreset').value;
+    saveState();
+    if (camStream) startCamera();
+  }
+};
+
+el('micToggle').onclick = () => {
+  if (micStream) stopMic();
+  else startMic();
+};
+el('micMonitor').onclick = toggleMonitor;
+el('recToggle').onclick = startRecording;
+el('recPlay').onclick = togglePlayClip;
+el('recClear').onclick = clearClip;
+el('micSelect').onchange = () => {
+  micDeviceId = el('micSelect').value;
+  if (micStream) startMic();
+};
+
+for (const [id, key] of [['optEcho', 'echo'], ['optNoise', 'noise'], ['optGain', 'gain']]) {
+  el(id).onchange = () => {
+    state[key] = el(id).checked;
+    saveState();
+    if (micStream) startMic();
+  };
+}
+
+el('spkLeft').onclick = () => playSpeakerTest('left');
+el('spkRight').onclick = () => playSpeakerTest('right');
+el('spkBoth').onclick = () => playSpeakerTest('both');
+el('spkSweep').onclick = () => playSpeakerTest('sweep');
+el('spkVolume').oninput = () => {
+  state.volume = Math.max(10, Math.min(100, Number(el('spkVolume').value) || 50));
+  el('spkVolVal').textContent = state.volume + '%';
+  saveState();
+};
+
+el('statusCam').onclick = () => cycleReadiness('cam');
+el('statusMic').onclick = () => cycleReadiness('mic');
+el('statusSpk').onclick = () => cycleReadiness('spk');
+
+el('demoToggle').onclick = () => {
+  state.demo = !state.demo;
+  saveState();
+  if (!camStream) {
+    camFpsValue = state.demo ? 30 : 0;
+    camResLabel = state.demo ? '1280 × 720' : '—';
+    camLightKey = state.demo ? 'lightBalanced' : 'lightNa';
+  }
+  if (!micStream) {
+    micSampleRateLabel = state.demo ? '48 kHz' : '—';
+    micPeakDb = state.demo ? -12.0 : -60;
+  }
+  syncUiText();
+};
+
+el('exportReport').onclick = exportJsonReport;
+el('importReportBtn').onclick = () => el('importReport').click();
+el('importReport').onchange = () => {
+  const file = el('importReport').files?.[0];
+  el('importReport').value = '';
+  if (file) importJsonFile(file);
+};
+el('clearLogs').onclick = () => {
+  state.history = [];
+  saveState();
+  renderHistory();
+  showToast(tx('toastLogsCleared'));
+};
+el('resetAll').onclick = resetAll;
+
+if (navigator.mediaDevices?.addEventListener) {
+  navigator.mediaDevices.addEventListener('devicechange', refreshDevices);
+}
+
+window.addEventListener('pagehide', () => {
+  cancelAnimationFrame(rafId);
+  stopCamera();
+  stopMic();
+  clearClip();
+  if (audioCtx && audioCtx.state !== 'closed') {
+    audioCtx.close().catch(() => {});
+  }
+});
+
+// Initialize
+camResLabel = state.demo ? '1280 × 720' : '—';
+camFpsValue = state.demo ? 30 : 0;
+camLightKey = state.demo ? 'lightBalanced' : 'lightNa';
+micSampleRateLabel = state.demo ? '48 kHz' : '—';
+micPeakDb = state.demo ? -12.0 : -60;
+translate();
+refreshDevices();
+lastFrameAt = performance.now();
+rafId = requestAnimationFrame(tick);
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'mic-cam-check-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
